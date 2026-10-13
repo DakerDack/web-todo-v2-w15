@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>W7 Todo V2.0 · 第一阶段数据驱动重构</title>
+    <title>W7 Todo V2.0 · 第二阶段任务筛选</title>
     <style>
 :root { color-scheme: light; --blue:#214b8f; --blue2:#2563eb; --text:#223149; --muted:#64748b; --bg:#f2f6fc; --border:#dce6f2; }
 * { box-sizing:border-box; }
@@ -33,7 +33,13 @@ li { background:#f8fbff; min-height:44px; border:1px solid #dce7f4; border-radiu
 .todo-text { flex:1; min-width:0; }
 .todo-item.done .todo-text { text-decoration:line-through; color:#7b8798; }
 .delete-btn { padding:7px 12px; color:#b42318; background:#ffebee; flex-shrink:0; border-radius:8px; }
-.delete-btn:hover { background:#ffd7dc; }
+ .delete-btn:hover { background:#ffd7dc; }
+.filter-bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:18px 0 14px; }
+.filter-label { margin:0 6px 0 0; font-size:14px; font-weight:700; color:var(--muted); }
+.filter-btn { background:#e8f0ff; color:#25457f; padding:9px 15px; border:1px solid #cbdcf7; }
+.filter-btn:hover { background:#dbeafe; }
+.filter-btn[aria-pressed="true"] { color:#fff; background:var(--blue2); border-color:var(--blue2); }
+.filter-btn[aria-pressed="true"]:hover { background:#1d4ed8; }
 
 .empty-note { margin:12px 0 0; color:var(--muted); font-size:13px; }
 @media (max-width:560px) { .shell{margin:20px auto;} .card{padding:20px;} h1{font-size:27px;} .form-row{flex-direction:column;} button{padding:13px 16px;} }
@@ -43,7 +49,7 @@ li { background:#f8fbff; min-height:44px; border:1px solid #dce7f4; border-radiu
     <main class="shell">
         <div class="eyebrow">Web programming · Week 07</div>
         <h1>我的 Todo 清单</h1>
-        <p class="lead">第一阶段：基于 todos 数据源实现添加、删除与完成状态切换。</p>
+        <p class="lead">第二阶段：添加全部、未完成、已完成三种筛选视图。</p>
         <section class="card" aria-labelledby="task-title">
             <label id="task-title" for="todo-input">输入待办事项</label>
             <div class="form-row">
@@ -55,23 +61,31 @@ li { background:#f8fbff; min-height:44px; border:1px solid #dce7f4; border-radiu
                 <h2>Todo 列表</h2>
                 <span class="hint">点击任务切换完成状态，点击 × 删除</span>
             </div>
+            <div class="filter-bar" role="group" aria-label="筛选任务">
+                <span class="filter-label">查看任务：</span>
+                <button type="button" class="filter-btn" data-filter="all" aria-pressed="true">全部</button>
+                <button type="button" class="filter-btn" data-filter="active" aria-pressed="false">未完成</button>
+                <button type="button" class="filter-btn" data-filter="done" aria-pressed="false">已完成</button>
+            </div>
             <ul id="todo-list" aria-label="待办事项列表"></ul>
-            <p class="empty-note">本阶段先完成数据驱动重构；筛选和刷新恢复将在后续阶段加入。</p>
+            <p class="empty-note">提示：筛选只改变当前显示内容，不会删除 todos 中的任务。刷新恢复留到第三阶段。</p>
         </section>
     </main>
     <!-- JS 放在 body 末尾，确保脚本执行时 DOM 已创建 -->
     <script>
 'use strict';
 
-// W7 第一阶段：todos 是任务状态的唯一来源；筛选、加载恢复留到后续提交。
+// W7 第二阶段：新增筛选视图；todos 仍是唯一任务数据源。
 const KEY = 'w7-todos';
 const todoInput = document.querySelector('#todo-input');
 const addButton = document.querySelector('#add-button');
 const todoList = document.querySelector('#todo-list');
 const feedback = document.querySelector('#feedback');
+const filterButtons = document.querySelectorAll('[data-filter]');
 
-// 阶段 1 先从空数据开始；第 3 阶段再通过 load() 恢复 localStorage。
+// 阶段 2 保留上一阶段的初始化；第三阶段实现 load() 恢复持久化数据。
 let todos = [];
+let filter = 'all'; // 仅代表视图状态，不改变 todos 本身。
 
 function save() {
     localStorage.setItem(KEY, JSON.stringify(todos));
@@ -81,7 +95,13 @@ function save() {
 function render() {
     todoList.replaceChildren();
 
-    todos.forEach(todo => {
+    // 筛选生成可见子集，不把结果赋回 todos。
+    const shown = todos.filter(todo =>
+        filter === 'all' ? true :
+        filter === 'done' ? todo.completed : !todo.completed
+    );
+
+    shown.forEach(todo => {
         const li = document.createElement('li');
         li.className = 'todo-item';
         li.dataset.id = String(todo.id);
@@ -112,6 +132,11 @@ function render() {
         });
         li.appendChild(delBtn);
         todoList.appendChild(li);
+    });
+
+    // 筛选按钮状态同步显示，让用户知道当前查看哪个视图。
+    filterButtons.forEach(button => {
+        button.setAttribute('aria-pressed', String(button.dataset.filter === filter));
     });
 }
 
@@ -148,9 +173,19 @@ function toggleTodo(id) {
     render();
 }
 
-if (!todoInput || !addButton || !todoList || !feedback) {
+// 切换筛选仅重绘视图：不删任务，也不需要修改 localStorage。
+function setFilter(nextFilter) {
+    if (!['all', 'active', 'done'].includes(nextFilter)) return;
+    filter = nextFilter;
+    render();
+}
+
+if (!todoInput || !addButton || !todoList || !feedback || filterButtons.length !== 3) {
     console.error('Todo 页面缺少必要的 DOM 元素。');
 } else {
+    filterButtons.forEach(button => {
+        button.addEventListener('click', () => setFilter(button.dataset.filter));
+    });
     addButton.addEventListener('click', () => addTodo(todoInput.value));
     todoInput.addEventListener('keydown', event => {
         if (event.key === 'Enter') addTodo(todoInput.value);
