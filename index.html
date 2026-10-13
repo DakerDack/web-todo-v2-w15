@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>W7 Todo V2.0 · 第二阶段任务筛选</title>
+    <title>W7 Todo V2.0 · 第三阶段持久化</title>
     <style>
 :root { color-scheme: light; --blue:#214b8f; --blue2:#2563eb; --text:#223149; --muted:#64748b; --bg:#f2f6fc; --border:#dce6f2; }
 * { box-sizing:border-box; }
@@ -49,7 +49,7 @@ li { background:#f8fbff; min-height:44px; border:1px solid #dce7f4; border-radiu
     <main class="shell">
         <div class="eyebrow">Web programming · Week 07</div>
         <h1>我的 Todo 清单</h1>
-        <p class="lead">第二阶段：添加全部、未完成、已完成三种筛选视图。</p>
+        <p class="lead">第三阶段：支持添加、删除、完成切换、筛选与刷新恢复。</p>
         <section class="card" aria-labelledby="task-title">
             <label id="task-title" for="todo-input">输入待办事项</label>
             <div class="form-row">
@@ -68,14 +68,14 @@ li { background:#f8fbff; min-height:44px; border:1px solid #dce7f4; border-radiu
                 <button type="button" class="filter-btn" data-filter="done" aria-pressed="false">已完成</button>
             </div>
             <ul id="todo-list" aria-label="待办事项列表"></ul>
-            <p class="empty-note">提示：筛选只改变当前显示内容，不会删除 todos 中的任务。刷新恢复留到第三阶段。</p>
+            <p class="empty-note">提示：任务会保存在当前浏览器中，刷新页面后仍可恢复。清除已完成项留给独立练习。</p>
         </section>
     </main>
     <!-- JS 放在 body 末尾，确保脚本执行时 DOM 已创建 -->
     <script>
 'use strict';
 
-// W7 第二阶段：新增筛选视图；todos 仍是唯一任务数据源。
+// W7 第三阶段：保留筛选功能，新增 localStorage 恢复；todos 是唯一任务数据源。
 const KEY = 'w7-todos';
 const todoInput = document.querySelector('#todo-input');
 const addButton = document.querySelector('#add-button');
@@ -83,12 +83,39 @@ const todoList = document.querySelector('#todo-list');
 const feedback = document.querySelector('#feedback');
 const filterButtons = document.querySelectorAll('[data-filter]');
 
-// 阶段 2 保留上一阶段的初始化；第三阶段实现 load() 恢复持久化数据。
-let todos = [];
-let filter = 'all'; // 仅代表视图状态，不改变 todos 本身。
+// 每次刷新页面时，从 localStorage 读取并恢复 todos。
+// 筛选状态是当前视图选择，不会改变 todos。
+let todos = load();
+let filter = 'all';
 
 function save() {
     localStorage.setItem(KEY, JSON.stringify(todos));
+}
+
+// localStorage 返回字符串；JSON.parse 转回数组。
+// 处理非法 JSON、错误类型和不符合任务结构的数据，避免 render() 因坏数据崩溃。
+function load() {
+    try {
+        const raw = localStorage.getItem(KEY);
+        if (raw === null) return [];
+
+        const data = JSON.parse(raw);
+        const valid = Array.isArray(data) && data.every(todo =>
+            todo !== null &&
+            typeof todo === 'object' &&
+            (typeof todo.id === 'number' || typeof todo.id === 'string') &&
+            typeof todo.text === 'string' &&
+            typeof todo.completed === 'boolean'
+        );
+        if (!valid) {
+            console.warn('Todo 存储数据格式无效，已恢复为空列表。');
+            return [];
+        }
+        return data;
+    } catch (error) {
+        console.warn('Todo 存储数据读取或解析失败，已恢复为空列表。', error);
+        return [];
+    }
 }
 
 // 页面只由 render() 根据 todos 生成；业务函数不直接添加或删除 li。
@@ -172,6 +199,8 @@ function toggleTodo(id) {
     save();
     render();
 }
+
+// 此阶段尚未添加 clearCompleted()：按课堂要求由学生关闭 AI 后独立编写。
 
 // 切换筛选仅重绘视图：不删任务，也不需要修改 localStorage。
 function setFilter(nextFilter) {
