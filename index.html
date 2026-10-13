@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>W7 Todo V2.0 · 第三阶段持久化</title>
+    <title>W7 Todo V2.0 · 完整版</title>
     <style>
 :root { color-scheme: light; --blue:#214b8f; --blue2:#2563eb; --text:#223149; --muted:#64748b; --bg:#f2f6fc; --border:#dce6f2; }
 * { box-sizing:border-box; }
@@ -49,7 +49,7 @@ li { background:#f8fbff; min-height:44px; border:1px solid #dce7f4; border-radiu
     <main class="shell">
         <div class="eyebrow">Web programming · Week 07</div>
         <h1>我的 Todo 清单</h1>
-        <p class="lead">第三阶段：支持添加、删除、完成切换、筛选与刷新恢复。</p>
+        <p class="lead">完整版：支持添加、删除、完成切换、筛选、持久化与清除已完成任务。</p>
         <section class="card" aria-labelledby="task-title">
             <label id="task-title" for="todo-input">输入待办事项</label>
             <div class="form-row">
@@ -68,14 +68,14 @@ li { background:#f8fbff; min-height:44px; border:1px solid #dce7f4; border-radiu
                 <button type="button" class="filter-btn" data-filter="done" aria-pressed="false">已完成</button>
             </div>
             <ul id="todo-list" aria-label="待办事项列表"></ul>
-            <p class="empty-note">提示：任务会保存在当前浏览器中，刷新页面后仍可恢复。清除已完成项留给独立练习。</p>
+            <p class="empty-note">提示：任务会自动保存。可在浏览器控制台调用 clearCompleted() 清除所有已完成任务。</p>
         </section>
     </main>
     <!-- JS 放在 body 末尾，确保脚本执行时 DOM 已创建 -->
     <script>
 'use strict';
 
-// W7 第三阶段：保留筛选功能，新增 localStorage 恢复；todos 是唯一任务数据源。
+// W7 完整版：数据驱动、筛选、持久化、清除已完成项；todos 是唯一任务数据源。
 const KEY = 'w7-todos';
 const todoInput = document.querySelector('#todo-input');
 const addButton = document.querySelector('#add-button');
@@ -200,7 +200,13 @@ function toggleTodo(id) {
     render();
 }
 
-// 此阶段尚未添加 clearCompleted()：按课堂要求由学生关闭 AI 后独立编写。
+// 清除所有已完成任务：生成新数组，再保存并重渲染。
+// 课堂“脱离 AI 小改”要求独立完成；此文件中的版本由 AI 协助提供。
+function clearCompleted() {
+    todos = todos.filter(todo => !todo.completed);
+    save();
+    render();
+}
 
 // 切换筛选仅重绘视图：不删任务，也不需要修改 localStorage。
 function setFilter(nextFilter) {
