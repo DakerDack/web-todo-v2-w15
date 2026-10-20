@@ -219,8 +219,9 @@ todoList.addEventListener('click', event => {
     const delBtn = event.target.closest('[data-action="delete"]');
     if (delBtn && item.contains(delBtn)) {
         removeTodo(targetTodo.id);
+    } else {
+        toggleTodo(targetTodo.id); // 修复：删除与切换只能执行一个分支
     }
-    toggleTodo(targetTodo.id); // 缺陷：点击删除也会执行 toggleTodo
 });
 
 // 统一键盘操作，不再在 li 逐个绑定监听器。
