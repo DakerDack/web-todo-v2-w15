@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>W7 Todo V2.0 · 完整版</title>
+    <title>W8 Todo V2.0 · 事件委托</title>
     <style>
 :root { color-scheme: light; --blue:#214b8f; --blue2:#2563eb; --text:#223149; --muted:#64748b; --bg:#f2f6fc; --border:#dce6f2; }
 * { box-sizing:border-box; }
@@ -26,7 +26,7 @@ button:focus-visible { outline:3px solid #93c5fd; outline-offset:2px; }
 .list-head { display:flex; align-items:baseline; gap:12px; margin:30px 0 10px; padding-top:23px; border-top:1px solid var(--border); }
 h2 { font-size:20px; margin:0; }
 .hint { color:var(--muted); font-size:13px; }
-ul { list-style:none; padding:0; margin:0; display:grid; gap:10px; }
+ul { list-style:none; padding:0 0 28px; margin:0; display:grid; gap:10px; }
 li { background:#f8fbff; min-height:44px; border:1px solid #dce7f4; border-radius:10px; padding:10px 14px; overflow-wrap:anywhere; }
 .todo-item { display:flex; align-items:center; gap:12px; cursor:pointer; }
 .todo-item:focus-visible { outline:3px solid #93c5fd; outline-offset:2px; }
@@ -47,9 +47,9 @@ li { background:#f8fbff; min-height:44px; border:1px solid #dce7f4; border-radiu
 </head>
 <body>
     <main class="shell">
-        <div class="eyebrow">Web programming · Week 07</div>
+        <div class="eyebrow">Web programming · Week 08</div>
         <h1>我的 Todo 清单</h1>
-        <p class="lead">完整版：支持添加、删除、完成切换、筛选、持久化与清除已完成任务。</p>
+        <p class="lead">事件委托重构：列表交互统一交由父容器处理。</p>
         <section class="card" aria-labelledby="task-title">
             <label id="task-title" for="todo-input">输入待办事项</label>
             <div class="form-row">
@@ -59,7 +59,7 @@ li { background:#f8fbff; min-height:44px; border:1px solid #dce7f4; border-radiu
             <p id="feedback" class="feedback" role="status" aria-live="polite"></p>
             <div class="list-head">
                 <h2>Todo 列表</h2>
-                <span class="hint">点击任务切换完成状态，点击 × 删除</span>
+                <span class="hint">点击任务文字切换完成状态，点击删除按钮移除任务</span>
             </div>
             <div class="filter-bar" role="group" aria-label="筛选任务">
                 <span class="filter-label">查看任务：</span>
@@ -75,7 +75,7 @@ li { background:#f8fbff; min-height:44px; border:1px solid #dce7f4; border-radiu
     <script>
 'use strict';
 
-// W7 完整版：数据驱动、筛选、持久化、清除已完成项；todos 是唯一任务数据源。
+// W8：在 W7 数据驱动与持久化基础上实施事件委托重构。
 const KEY = 'w7-todos';
 const todoInput = document.querySelector('#todo-input');
 const addButton = document.querySelector('#add-button');
@@ -131,7 +131,7 @@ function render() {
     shown.forEach(todo => {
         const li = document.createElement('li');
         li.className = 'todo-item';
-        li.dataset.id = String(todo.id);
+        li.dataset.id = String(todo.id); // W8: 统一定位任务
         li.tabIndex = 0;
         if (todo.completed) li.classList.add('done');
 
@@ -151,7 +151,8 @@ function render() {
         const delBtn = document.createElement('button');
         delBtn.type = 'button';
         delBtn.className = 'delete-btn';
-        delBtn.textContent = '×';
+        delBtn.dataset.action = 'delete';
+        delBtn.innerHTML = '<span class="delete-icon" aria-hidden="true">×</span> <span class="delete-text">删除</span>'; // 静态受控 HTML，无用户文本
         delBtn.setAttribute('aria-label', '删除任务：' + todo.text);
         delBtn.addEventListener('click', event => {
             event.stopPropagation(); // 删除时不能顺带切换完成状态
