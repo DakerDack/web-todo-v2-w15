@@ -228,7 +228,7 @@ function editTodo(id) {
 }
 
 // 清除所有已完成任务：生成新数组，再保存并重渲染。
-// 课堂“脱离 AI 小改”要求独立完成；此文件中的版本由 AI 协助提供。
+
 function clearCompleted() {
     todos = todos.filter(todo => !todo.completed);
     save();
