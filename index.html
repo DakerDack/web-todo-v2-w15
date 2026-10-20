@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>W8 Todo V2.0 · 事件委托</title>
+    <title>W8 Todo V2.0 · 事件委托与编辑</title>
     <style>
 :root { color-scheme: light; --blue:#214b8f; --blue2:#2563eb; --text:#223149; --muted:#64748b; --bg:#f2f6fc; --border:#dce6f2; }
 * { box-sizing:border-box; }
@@ -34,6 +34,8 @@ li { background:#f8fbff; min-height:44px; border:1px solid #dce7f4; border-radiu
 .todo-item.done .todo-text { text-decoration:line-through; color:#7b8798; }
 .delete-btn { padding:7px 12px; color:#b42318; background:#ffebee; flex-shrink:0; border-radius:8px; }
  .delete-btn:hover { background:#ffd7dc; }
+.edit-btn { padding:7px 12px; color:#25457f; background:#e8f0ff; flex-shrink:0; border-radius:8px; }
+.edit-btn:hover { background:#dbeafe; }
 .filter-bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:18px 0 14px; }
 .filter-label { margin:0 6px 0 0; font-size:14px; font-weight:700; color:var(--muted); }
 .filter-btn { background:#e8f0ff; color:#25457f; padding:9px 15px; border:1px solid #cbdcf7; }
@@ -59,7 +61,7 @@ li { background:#f8fbff; min-height:44px; border:1px solid #dce7f4; border-radiu
             <p id="feedback" class="feedback" role="status" aria-live="polite"></p>
             <div class="list-head">
                 <h2>Todo 列表</h2>
-                <span class="hint">点击任务文字切换完成状态，点击删除按钮移除任务</span>
+                <span class="hint">点击任务文字切换状态，点击编辑按钮修改任务，点击删除按钮移除任务</span>
             </div>
             <div class="filter-bar" role="group" aria-label="筛选任务">
                 <span class="filter-label">查看任务：</span>
@@ -140,6 +142,14 @@ function render() {
         text.textContent = todo.text;
         li.appendChild(text);
 
+        const editBtn = document.createElement('button');
+        editBtn.type = 'button';
+        editBtn.className = 'edit-btn';
+        editBtn.dataset.action = 'edit';
+        editBtn.innerHTML = '<span class="edit-icon" aria-hidden="true">✎</span> <span class="edit-text">编辑</span>';
+        editBtn.setAttribute('aria-label', '编辑任务：' + todo.text);
+        li.appendChild(editBtn);
+
         const delBtn = document.createElement('button');
         delBtn.type = 'button';
         delBtn.className = 'delete-btn';
@@ -191,6 +201,32 @@ function toggleTodo(id) {
     render();
 }
 
+// 编辑：通过父容器的 data-action="edit" 分支调用，更新数据而非直接修改 DOM。
+// 使用 prompt 输入新内容；点击取消保持原状态，空白内容不保存。
+function editTodo(id) {
+    const current = todos.find(todo => todo.id === id);
+    if (!current) return;
+
+    const typed = window.prompt('编辑待办事项：', current.text);
+    if (typed === null) return; // 用户取消
+
+    const value = typed.trim();
+    if (!value) {
+        feedback.textContent = '修改内容不能为空（纯空格不会保存）。';
+        feedback.dataset.type = 'error';
+        return;
+    }
+    if (value === current.text) return; // 没有实际变化，不重复写入
+
+    todos = todos.map(todo =>
+        todo.id === id ? { ...todo, text: value } : todo
+    );
+    save();
+    render();
+    feedback.textContent = '任务已修改为：' + value;
+    feedback.dataset.type = 'success';
+}
+
 // 清除所有已完成任务：生成新数组，再保存并重渲染。
 // 课堂“脱离 AI 小改”要求独立完成；此文件中的版本由 AI 协助提供。
 function clearCompleted() {
@@ -216,11 +252,15 @@ todoList.addEventListener('click', event => {
     // data-* 的值是字符串，原任务 id 可能是数字。这里找到原对象保留 id 类型。
     const targetTodo = todos.find(todo => String(todo.id) === id);
     if (!targetTodo) return;
+    // 删除、编辑、切换三个分支互斥；事件仍只绑定在 ul 上。
     const delBtn = event.target.closest('[data-action="delete"]');
+    const editBtn = event.target.closest('[data-action="edit"]');
     if (delBtn && item.contains(delBtn)) {
         removeTodo(targetTodo.id);
+    } else if (editBtn && item.contains(editBtn)) {
+        editTodo(targetTodo.id);
     } else {
-        toggleTodo(targetTodo.id); // 修复：删除与切换只能执行一个分支
+        toggleTodo(targetTodo.id);
     }
 });
 
