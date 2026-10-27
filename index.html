@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>W8 Todo V2.0 · 事件委托与编辑</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>W9 Todo · TypeScript</title>
     <style>
 :root { color-scheme: light; --blue:#214b8f; --blue2:#2563eb; --text:#223149; --muted:#64748b; --bg:#f2f6fc; --border:#dce6f2; }
 * { box-sizing:border-box; }
@@ -48,246 +48,29 @@ li { background:#f8fbff; min-height:44px; border:1px solid #dce7f4; border-radiu
     </style>
 </head>
 <body>
-    <main class="shell">
-        <div class="eyebrow">Web programming · Week 08</div>
-        <h1>我的 Todo 清单</h1>
-        <p class="lead">事件委托重构：列表交互统一交由父容器处理。</p>
-        <section class="card" aria-labelledby="task-title">
-            <label id="task-title" for="todo-input">输入待办事项</label>
-            <div class="form-row">
-                <input id="todo-input" type="text" placeholder="例如：完成 Web 实验报告" autocomplete="off">
-                <button id="add-button" type="button">添加 Todo</button>
-            </div>
-            <p id="feedback" class="feedback" role="status" aria-live="polite"></p>
-            <div class="list-head">
-                <h2>Todo 列表</h2>
-                <span class="hint">点击任务文字切换状态，点击编辑按钮修改任务，点击删除按钮移除任务</span>
-            </div>
-            <div class="filter-bar" role="group" aria-label="筛选任务">
-                <span class="filter-label">查看任务：</span>
-                <button type="button" class="filter-btn" data-filter="all" aria-pressed="true">全部</button>
-                <button type="button" class="filter-btn" data-filter="active" aria-pressed="false">未完成</button>
-                <button type="button" class="filter-btn" data-filter="done" aria-pressed="false">已完成</button>
-            </div>
-            <ul id="todo-list" aria-label="待办事项列表"></ul>
-            <p class="empty-note">提示：任务自动保存。按 F12 可查看 [delete] 和 [toggle] 日志；clearCompleted() 可在控制台调用。</p>
-        </section>
-    </main>
-    <!-- JS 放在 body 末尾，确保脚本执行时 DOM 已创建 -->
-    <script>
-'use strict';
-
-// W8：在 W7 数据驱动与持久化基础上实施事件委托重构。
-const KEY = 'w7-todos';
-const todoInput = document.querySelector('#todo-input');
-const addButton = document.querySelector('#add-button');
-const todoList = document.querySelector('#todo-list');
-const feedback = document.querySelector('#feedback');
-const filterButtons = document.querySelectorAll('[data-filter]');
-
-// 每次刷新页面时，从 localStorage 读取并恢复 todos。
-// 筛选状态是当前视图选择，不会改变 todos。
-let todos = load();
-let filter = 'all';
-
-function save() {
-    localStorage.setItem(KEY, JSON.stringify(todos));
-}
-
-// localStorage 返回字符串；JSON.parse 转回数组。
-// 处理非法 JSON、错误类型和不符合任务结构的数据，避免 render() 因坏数据崩溃。
-function load() {
-    try {
-        const raw = localStorage.getItem(KEY);
-        if (raw === null) return [];
-
-        const data = JSON.parse(raw);
-        const valid = Array.isArray(data) && data.every(todo =>
-            todo !== null &&
-            typeof todo === 'object' &&
-            (typeof todo.id === 'number' || typeof todo.id === 'string') &&
-            typeof todo.text === 'string' &&
-            typeof todo.completed === 'boolean'
-        );
-        if (!valid) {
-            console.warn('Todo 存储数据格式无效，已恢复为空列表。');
-            return [];
-        }
-        return data;
-    } catch (error) {
-        console.warn('Todo 存储数据读取或解析失败，已恢复为空列表。', error);
-        return [];
-    }
-}
-
-// 页面只由 render() 根据 todos 生成；业务函数不直接添加或删除 li。
-function render() {
-    todoList.replaceChildren();
-
-    // 筛选生成可见子集，不把结果赋回 todos。
-    const shown = todos.filter(todo =>
-        filter === 'all' ? true :
-        filter === 'done' ? todo.completed : !todo.completed
-    );
-
-    shown.forEach(todo => {
-        const li = document.createElement('li');
-        li.className = 'todo-item';
-        li.dataset.id = String(todo.id); // W8: 统一定位任务
-        li.tabIndex = 0;
-        if (todo.completed) li.classList.add('done');
-
-        const text = document.createElement('span');
-        text.className = 'todo-text';
-        text.textContent = todo.text;
-        li.appendChild(text);
-
-        const editBtn = document.createElement('button');
-        editBtn.type = 'button';
-        editBtn.className = 'edit-btn';
-        editBtn.dataset.action = 'edit';
-        editBtn.innerHTML = '<span class="edit-icon" aria-hidden="true">✎</span> <span class="edit-text">编辑</span>';
-        editBtn.setAttribute('aria-label', '编辑任务：' + todo.text);
-        li.appendChild(editBtn);
-
-        const delBtn = document.createElement('button');
-        delBtn.type = 'button';
-        delBtn.className = 'delete-btn';
-        delBtn.dataset.action = 'delete';
-        delBtn.innerHTML = '<span class="delete-icon" aria-hidden="true">×</span> <span class="delete-text">删除</span>'; // 静态受控 HTML，无用户文本
-        delBtn.setAttribute('aria-label', '删除任务：' + todo.text);
-        li.appendChild(delBtn);
-        todoList.appendChild(li);
-    });
-
-    // 筛选按钮状态同步显示，让用户知道当前查看哪个视图。
-    filterButtons.forEach(button => {
-        button.setAttribute('aria-pressed', String(button.dataset.filter === filter));
-    });
-}
-
-function addTodo(text) {
-    const value = text.trim();
-    if (!value) {
-        feedback.textContent = '内容不能为空（纯空格不会添加）。';
-        feedback.dataset.type = 'error';
-        return;
-    }
-
-    const newTodo = { id: Date.now(), text: value, completed: false };
-    todos = [...todos, newTodo]; // 新数组，而非 todos.push()
-    save();
-    render();
-
-    todoInput.value = '';
-    feedback.textContent = '添加成功：' + value;
-    feedback.dataset.type = 'success';
-    todoInput.focus();
-}
-
-function removeTodo(id) {
-    console.log('[delete]', id);
-    todos = todos.filter(todo => todo.id !== id); // 新数组，而非 splice()
-    save();
-    render();
-}
-
-function toggleTodo(id) {
-    console.log('[toggle]', id);
-    todos = todos.map(todo =>
-        todo.id === id ? { ...todo, completed: !todo.completed } : todo
-    ); // 新数组 + 新对象，不直接修改旧对象
-    save();
-    render();
-}
-
-// 编辑：通过父容器的 data-action="edit" 分支调用，更新数据而非直接修改 DOM。
-// 使用 prompt 输入新内容；点击取消保持原状态，空白内容不保存。
-function editTodo(id) {
-    const current = todos.find(todo => todo.id === id);
-    if (!current) return;
-
-    const typed = window.prompt('编辑待办事项：', current.text);
-    if (typed === null) return; // 用户取消
-
-    const value = typed.trim();
-    if (!value) {
-        feedback.textContent = '修改内容不能为空（纯空格不会保存）。';
-        feedback.dataset.type = 'error';
-        return;
-    }
-    if (value === current.text) return; // 没有实际变化，不重复写入
-
-    todos = todos.map(todo =>
-        todo.id === id ? { ...todo, text: value } : todo
-    );
-    save();
-    render();
-    feedback.textContent = '任务已修改为：' + value;
-    feedback.dataset.type = 'success';
-}
-
-// 清除所有已完成任务：生成新数组，再保存并重渲染。
-
-function clearCompleted() {
-    todos = todos.filter(todo => !todo.completed);
-    save();
-    render();
-}
-
-// 切换筛选仅重绘视图：不删任务，也不需要修改 localStorage。
-function setFilter(nextFilter) {
-    if (!['all', 'active', 'done'].includes(nextFilter)) return;
-    filter = nextFilter;
-    render();
-}
-
-// W8: 点击事件统一由父容器接管；所有操作都通过数据函数触发 save + render。
-todoList.addEventListener('click', event => {
-    if (!(event.target instanceof Element)) return;
-    const item = event.target.closest('li');
-    if (!item || !todoList.contains(item)) return;
-    const id = item.dataset.id;
-    if (!id) return;
-    // data-* 的值是字符串，原任务 id 可能是数字。这里找到原对象保留 id 类型。
-    const targetTodo = todos.find(todo => String(todo.id) === id);
-    if (!targetTodo) return;
-    // 删除、编辑、切换三个分支互斥；事件仍只绑定在 ul 上。
-    const delBtn = event.target.closest('[data-action="delete"]');
-    const editBtn = event.target.closest('[data-action="edit"]');
-    if (delBtn && item.contains(delBtn)) {
-        removeTodo(targetTodo.id);
-    } else if (editBtn && item.contains(editBtn)) {
-        editTodo(targetTodo.id);
-    } else {
-        toggleTodo(targetTodo.id);
-    }
-});
-
-// 统一键盘操作，不再在 li 逐个绑定监听器。
-todoList.addEventListener('keydown', event => {
-    if (event.target !== event.target.closest?.('li')) return;
-    if (event.key !== 'Enter' && event.key !== ' ') return;
-    const item = event.target;
-    if (!todoList.contains(item) || !item.dataset.id) return;
-    const targetTodo = todos.find(todo => String(todo.id) === item.dataset.id);
-    if (!targetTodo) return;
-    event.preventDefault();
-    toggleTodo(targetTodo.id);
-});
-
-if (!todoInput || !addButton || !todoList || !feedback || filterButtons.length !== 3) {
-    console.error('Todo 页面缺少必要的 DOM 元素。');
-} else {
-    filterButtons.forEach(button => {
-        button.addEventListener('click', () => setFilter(button.dataset.filter));
-    });
-    addButton.addEventListener('click', () => addTodo(todoInput.value));
-    todoInput.addEventListener('keydown', event => {
-        if (event.key === 'Enter') addTodo(todoInput.value);
-    });
-    render();
-}
-    </script>
+<main class="shell">
+  <div class="eyebrow">Web programming · Week 09</div>
+  <h1>我的 Todo 清单</h1>
+  <p class="lead">TypeScript 严格类型与数据驱动任务管理。</p>
+  <section class="card">
+    <label for="todo-input">输入待办事项</label>
+    <div class="form-row">
+      <input id="todo-input" type="text" maxlength="121" placeholder="例如：完成 Web 实验报告" autocomplete="off">
+      <button id="add-button" type="button">添加 Todo</button>
+    </div>
+    <p id="feedback" class="feedback" role="status" aria-live="polite"></p>
+    <div class="list-head"><h2>Todo 列表</h2></div>
+    <div class="filter-bar" role="group" aria-label="筛选任务">
+      <span class="filter-label">查看任务：</span>
+      <button type="button" class="filter-btn" data-filter="all" aria-pressed="true">全部</button>
+      <button type="button" class="filter-btn" data-filter="active" aria-pressed="false">未完成</button>
+      <button type="button" class="filter-btn" data-filter="done" aria-pressed="false">已完成</button>
+      <button type="button" id="clear-completed" class="filter-btn">清除已完成</button>
+    </div>
+    <ul id="todo-list" aria-label="待办事项列表"></ul>
+    <p class="empty-note">任务数据保存在本地。点击任务文字可切换状态。</p>
+  </section>
+</main>
+<script type="module" src="./dist/main.js"></script>
 </body>
 </html>
