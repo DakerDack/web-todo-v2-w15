@@ -1,6 +1,13 @@
 import {
-  addTodo, clearCompleted, editTodo, loadTodos, makeNextId,
-  parseTodoId, removeTodo, toggleTodo, type Todo
+  addTodo,
+  clearCompleted,
+  editTodo,
+  loadTodos,
+  makeNextId,
+  parseTodoId,
+  removeTodo,
+  toggleTodo,
+  type Todo,
 } from './todo.js';
 
 const KEY = 'w7-todos';
@@ -15,10 +22,12 @@ function initializeApp(): void {
   const filterButtons = document.querySelectorAll('[data-filter]');
   const clearButton = document.querySelector('#clear-completed');
 
-  if (!(input instanceof HTMLInputElement) ||
-      !(addButton instanceof HTMLButtonElement) ||
-      !(list instanceof HTMLUListElement) ||
-      !(feedback instanceof HTMLElement)) {
+  if (
+    !(input instanceof HTMLInputElement) ||
+    !(addButton instanceof HTMLButtonElement) ||
+    !(list instanceof HTMLUListElement) ||
+    !(feedback instanceof HTMLElement)
+  ) {
     console.error('页面缺少必要元素。');
     return;
   }
@@ -47,8 +56,10 @@ function initializeApp(): void {
 
   function render(): void {
     todoList.replaceChildren();
-    const shown = todos.filter(todo => currentFilter === 'all' ||
-      (currentFilter === 'active' ? !todo.completed : todo.completed));
+    const shown = todos.filter(
+      (todo) =>
+        currentFilter === 'all' || (currentFilter === 'active' ? !todo.completed : todo.completed),
+    );
     for (const todo of shown) {
       const li = document.createElement('li');
       li.className = 'todo-item';
@@ -76,7 +87,7 @@ function initializeApp(): void {
       li.append(del);
       todoList.append(li);
     }
-    filterButtons.forEach(btn => {
+    filterButtons.forEach((btn) => {
       if (btn instanceof HTMLButtonElement) {
         btn.setAttribute('aria-pressed', String(btn.dataset.filter === currentFilter));
       }
@@ -98,52 +109,66 @@ function initializeApp(): void {
   }
 
   addButton.addEventListener('click', insertFromInput);
-  todoInput.addEventListener('keydown', event => {
+  todoInput.addEventListener('keydown', (event) => {
     if (event.key === 'Enter') insertFromInput();
   });
 
-  todoList.addEventListener('click', event => {
+  function handleItemAction(action: Element | null, item: HTMLLIElement, id: number): boolean {
+    if (action === null || !item.contains(action) || !(action instanceof HTMLElement)) {
+      return false;
+    }
+
+    if (action.dataset.action === 'delete') {
+      apply(removeTodo(todos, id));
+      return true;
+    }
+
+    if (action.dataset.action !== 'edit') return false;
+
+    const current = todos.find((todo) => todo.id === id);
+    if (!current) return true;
+
+    const nextText = window.prompt('编辑待办事项：', current.text);
+    if (nextText === null) return true;
+
+    apply(editTodo(todos, id, nextText));
+    return true;
+  }
+
+  todoList.addEventListener('click', (event) => {
     if (!(event.target instanceof Element)) return;
+
     const item = event.target.closest('li');
     if (!(item instanceof HTMLLIElement) || !todoList.contains(item)) return;
+
     const id = parseTodoId(item.dataset.id);
     if (id === null) return;
 
     const action = event.target.closest('[data-action]');
-    if (action !== null && item.contains(action) && action instanceof HTMLElement) {
-      if (action.dataset.action === 'delete') {
-        apply(removeTodo(todos, id));
-        return;
-      }
-      if (action.dataset.action === 'edit') {
-        const current = todos.find(todo => todo.id === id);
-        if (!current) return;
-        const nextText = window.prompt('编辑待办事项：', current.text);
-        if (nextText === null) return;
-        apply(editTodo(todos, id, nextText));
-        return;
-      }
-    }
+    if (handleItemAction(action, item, id)) return;
+
     apply(toggleTodo(todos, id));
   });
 
-  todoList.addEventListener('keydown', event => {
-    if (!(event.target instanceof HTMLLIElement) ||
-        (event.key !== 'Enter' && event.key !== ' ')) return;
+  todoList.addEventListener('keydown', (event) => {
+    if (!(event.target instanceof HTMLLIElement) || (event.key !== 'Enter' && event.key !== ' '))
+      return;
     const id = parseTodoId(event.target.dataset.id);
     if (id === null || !todoList.contains(event.target)) return;
     event.preventDefault();
     apply(toggleTodo(todos, id));
   });
 
-  filterButtons.forEach(button => button.addEventListener('click', () => {
-    if (!(button instanceof HTMLButtonElement)) return;
-    const raw = button.dataset.filter;
-    if (raw === 'all' || raw === 'active' || raw === 'done') {
-      currentFilter = raw;
-      render();
-    }
-  }));
+  filterButtons.forEach((button) =>
+    button.addEventListener('click', () => {
+      if (!(button instanceof HTMLButtonElement)) return;
+      const raw = button.dataset.filter;
+      if (raw === 'all' || raw === 'active' || raw === 'done') {
+        currentFilter = raw;
+        render();
+      }
+    }),
+  );
 
   if (clearButton instanceof HTMLButtonElement) {
     clearButton.addEventListener('click', () => apply(clearCompleted(todos)));

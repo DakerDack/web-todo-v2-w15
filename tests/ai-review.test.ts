@@ -1,6 +1,11 @@
 import { describe, expect, test } from 'vitest';
 import {
-  addTodo, loadTodos, parseTodoId, toggleTodo, MAX_TEXT_LENGTH, type Todo
+  addTodo,
+  loadTodos,
+  parseTodoId,
+  toggleTodo,
+  MAX_TEXT_LENGTH,
+  type Todo,
 } from '../src/todo.js';
 
 describe('业务边界修补测试', () => {
@@ -17,8 +22,8 @@ describe('业务边界修补测试', () => {
   test('维度6·重复：允许同文本，任务 ID 必须不同', () => {
     const first = addTodo([], '学习 TS', 1);
     const second = addTodo(first, '学习 TS', 2);
-    expect(second.map(todo => todo.id)).toEqual([1, 2]);
-    expect(second.map(todo => todo.text)).toEqual(['学习 TS', '学习 TS']);
+    expect(second.map((todo) => todo.id)).toEqual([1, 2]);
+    expect(second.map((todo) => todo.text)).toEqual(['学习 TS', '学习 TS']);
   });
 
   test('维度3·类型：dataset.id 必须是严格的安全整数文本', () => {
