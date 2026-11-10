@@ -1,69 +1,44 @@
-# Web Week 10 · Todo V3.0（Vite + TypeScript）
+# W11 Todo V4.0 · React + TypeScript
 
-## 环境要求
+该工程从 W10 Vite + TypeScript 版本迁移而来，复用 `src/todo.ts` 的不可变纯函数和原有 12 个 Vitest 用例。
 
-- Node.js 18 或更高版本（当前课程环境可使用 Node.js 24）
-- npm
+## 组件
 
-## 安装与运行
+- `src/components/TodoApp.tsx`：useState 状态、操作回调、筛选、持久化
+- `src/components/TodoForm.tsx`：受控输入和添加事件
+- `src/components/TodoList.tsx`：列表和 Props 透传
+- `src/components/TodoItem.tsx`：单项显示、完成/编辑/删除事件回传
+
+页面由 React JSX 渲染，无命令式创建、删除或修改任务 DOM 元素。
+
+## 验证命令
 
 ```powershell
 npm install
+npm run typecheck
+npm run test
+npm run build
+npm run lint
 npm run dev
 ```
 
-Vite 启动后会在浏览器中打开开发页面。停止开发服务器可在终端按 `Ctrl + C`。
+浏览器通过终端提供的 Vite 地址访问（通常为 `http://localhost:5173/`）。
 
-## 工程检查命令
+## W11 报告证据
 
-```powershell
-npm run typecheck
-npm run test
-npx eslint src/
-npm run format:check
-npm run build
-```
+1. `npm run build` 成功终端截图。
+2. React 页面添加“任务A”的截图。
+3. `npm run test` 全通过终端截图（12 项）。
+4. `src/components/` 的 4 个组件目录结构截图。
+5. 源码级搜索老师要求检查的三种原生 DOM API 的结果截图（仅搜索项目源码，排除依赖和构建文件）。
+6. 开发者工具 Console 中 `todos:` 数组与页面增删、状态变化一致的截图。
 
-- `npm run typecheck`：执行 TypeScript 严格类型检查。
-- `npm run test`：运行 Vitest 单元测试。
-- `npx eslint src/`：检查源代码，复杂度阈值为 10，最大嵌套深度为 3，禁止显式 `any`。
-- `npm run format:check`：检查 Prettier 格式。
-- `npm run build`：先执行 `tsc --noEmit`，通过后再执行 `vite build`。
-- `npm run preview`：本地预览生产构建结果。
+代码沿用 W10 的 `w7-todos` 本地存储 key，历史数据会自动加载。若需要空白演示，可先在页面中自行删除或清空旧任务。
 
-## 源码结构
+## 说明
 
-- `index.html`：Vite HTML 入口。
-- `src/main.ts`：页面交互、事件委托、筛选和 DOM 更新。
-- `src/todo.ts`：Todo 类型、纯业务函数、数据转换和校验。
-- `tests/todo.test.ts`：五项基础单元测试。
-- `tests/ai-review.test.ts`：七项边界与断言审查测试。
-- `vite.config.ts`：Vite 开发服务器配置。
-- `.eslintrc.cjs`：ESLint 规则配置。
-- `.prettierrc.json`：Prettier 格式配置。
-- `tsconfig.json`：TypeScript 严格类型配置。
+在当前开发环境，`useEffect` 会在 todos 更新后打印 `todos:` 数组，便于对照 UI 数据一致性；生产构建不打印该日志。现有 Vitest 单测用于验证核心业务纯函数；UI 操作需在浏览器手动验证。
 
-## 保留的业务规则
+## 从 W10 覆盖到 W11 时的注意事项
 
-- 合法任务文本经 `trim()` 后非空，最长 120 个字符。
-- 空字符串、纯空格、`null` 和超长文本不能添加任务。
-- 允许不同任务使用相同文本，但任务 ID 必须不同。
-- 不存在的 ID 不会影响已有任务状态。
-- 业务函数通过返回新数组更新状态，不直接修改传入数组。
-- `dataset.id` 必须是十进制数字字符串，转换后还需通过安全正整数校验。
-- 本地存储数据无效或损坏时，页面安全回退为空数组。
-- 原有 `localStorage` 键 `w7-todos` 保持不变，便于沿用之前版本的数据。
-- 添加、编辑、删除、状态切换、筛选和清除已完成任务功能均保留。
-
-## 版本说明
-
-W10 在 W9 TypeScript 项目上完成 Vite 工程迁移，新增 ESLint 与 Prettier 配置。业务函数和两组现有测试用例保持不变；页面入口改为由 Vite 加载 `src/main.ts`。事件委托中的动作处理被提取为独立函数，以减少嵌套层级，删除、编辑、取消编辑和普通任务状态切换的处理顺序保持原样。
-
-## 截图提醒
-
-请保留本机真实运行的以下终端截图：
-
-1. `npm run build` 成功，证明 TypeScript 检查和 Vite 生产构建均通过。
-2. `npx eslint src/`，证明 0 error 且 warning 不超过 3。
-3. `npm run test`，证明原有 12 项测试全部通过。
-4. 如报告需要，补充 `npm run dev` 启动后的 Todo 页面截图。
+覆盖压缩包文件后，**删除旧文件 `src/main.ts`**（W11 入口为 `src/main.tsx`）。运行 `npm install` 以更新 React 依赖与锁文件。

@@ -1,5 +1,5 @@
 {
-  "name": "web-todo-week10-vite",
+  "name": "web-todo-week11-react",
   "version": "1.0.0",
   "private": true,
   "type": "module",
@@ -20,6 +20,13 @@
     "prettier": "3.3.3",
     "typescript": "5.5.4",
     "vite": "5.4.14",
-    "vitest": "2.1.9"
+    "vitest": "2.1.9",
+    "@types/react": "18.3.12",
+    "@types/react-dom": "18.3.1",
+    "@vitejs/plugin-react": "4.3.4"
+  },
+  "dependencies": {
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
   }
 }
