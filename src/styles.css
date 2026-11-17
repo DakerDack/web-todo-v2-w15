@@ -6,6 +6,10 @@
   --muted: #64748b;
   --bg: #f2f6fc;
   --border: #dce6f2;
+  --panel: #ffffff;
+  --input-bg: #ffffff;
+  --item-bg: #f8fbff;
+  --item-border: #dce7f4;
 }
 * {
   box-sizing: border-box;
@@ -21,6 +25,64 @@ body {
     Arial,
     sans-serif;
 }
+.app-surface {
+  min-height: 100vh;
+  padding: 1px 0 32px;
+  color: var(--text);
+  background: var(--bg);
+}
+.app-surface.theme-dark {
+  --blue: #93c5fd;
+  --blue2: #3b82f6;
+  --text: #e2e8f0;
+  --muted: #a3b3c8;
+  --bg: #0e1728;
+  --border: #35445b;
+  --panel: #1a2940;
+  --input-bg: #152236;
+  --item-bg: #1e304a;
+  --item-border: #364c68;
+  color-scheme: dark;
+}
+.app-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+.theme-toggle {
+  flex: 0 0 auto;
+  margin-top: 12px;
+  padding: 10px 16px;
+  background: #dceafe;
+  color: #1d4d89;
+  border: 1px solid #bdd4f6;
+}
+.theme-toggle:hover { background: #c7dcfa; }
+.theme-dark .theme-toggle {
+  background: #28446a;
+  border-color: #4c75a4;
+  color: #eaf2ff;
+}
+.theme-dark .theme-toggle:hover { background: #345681; }
+.theme-dark .eyebrow { color: #93c5fd; }
+.theme-dark .filter-btn,
+.theme-dark .edit-btn {
+  color: #dbeafe;
+  background: #2b4667;
+  border-color: #52739b;
+}
+.theme-dark .filter-btn:hover,
+.theme-dark .edit-btn:hover { background: #375779; }
+.theme-dark .filter-btn[aria-pressed='true'] {
+  background: var(--blue2);
+  color: #fff;
+}
+.theme-dark .complete-btn { background: #1e513e; color: #a7f3d0; }
+.theme-dark .complete-btn:hover { background: #29644e; }
+.theme-dark .delete-btn { background: #592b3b; color: #fecdd3; }
+.theme-dark .delete-btn:hover { background: #773247; }
+.theme-dark .todo-item.done .todo-text-button { color: #a3b3c8; }
 .shell {
   width: min(860px, calc(100% - 32px));
   margin: 52px auto;
@@ -42,7 +104,7 @@ h1 {
   margin: 0 0 24px;
 }
 .card {
-  background: white;
+  background: var(--panel);
   border-radius: 18px;
   padding: 32px;
   box-shadow: 0 18px 50px rgba(20, 55, 110, 0.08);
@@ -67,6 +129,8 @@ input {
   padding: 13px 15px;
   font: inherit;
   outline-offset: 2px;
+  color: var(--text);
+  background: var(--input-bg);
 }
 input:focus-visible {
   outline: 2px solid var(--blue2);
@@ -126,9 +190,9 @@ ul {
   gap: 10px;
 }
 li {
-  background: #f8fbff;
+  background: var(--item-bg);
   min-height: 44px;
-  border: 1px solid #dce7f4;
+  border: 1px solid var(--item-border);
   border-radius: 10px;
   padding: 10px 14px;
   overflow-wrap: anywhere;
@@ -221,7 +285,67 @@ li {
   font-size: 13px;
 }
 @media (max-width: 560px) {
-  .shell {
+  .app-header { flex-direction: column; gap: 0; }
+  .theme-toggle { margin: 0 0 18px; }
+  .app-surface {
+  min-height: 100vh;
+  padding: 1px 0 32px;
+  color: var(--text);
+  background: var(--bg);
+}
+.app-surface.theme-dark {
+  --blue: #93c5fd;
+  --blue2: #3b82f6;
+  --text: #e2e8f0;
+  --muted: #a3b3c8;
+  --bg: #0e1728;
+  --border: #35445b;
+  --panel: #1a2940;
+  --input-bg: #152236;
+  --item-bg: #1e304a;
+  --item-border: #364c68;
+  color-scheme: dark;
+}
+.app-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+.theme-toggle {
+  flex: 0 0 auto;
+  margin-top: 12px;
+  padding: 10px 16px;
+  background: #dceafe;
+  color: #1d4d89;
+  border: 1px solid #bdd4f6;
+}
+.theme-toggle:hover { background: #c7dcfa; }
+.theme-dark .theme-toggle {
+  background: #28446a;
+  border-color: #4c75a4;
+  color: #eaf2ff;
+}
+.theme-dark .theme-toggle:hover { background: #345681; }
+.theme-dark .eyebrow { color: #93c5fd; }
+.theme-dark .filter-btn,
+.theme-dark .edit-btn {
+  color: #dbeafe;
+  background: #2b4667;
+  border-color: #52739b;
+}
+.theme-dark .filter-btn:hover,
+.theme-dark .edit-btn:hover { background: #375779; }
+.theme-dark .filter-btn[aria-pressed='true'] {
+  background: var(--blue2);
+  color: #fff;
+}
+.theme-dark .complete-btn { background: #1e513e; color: #a7f3d0; }
+.theme-dark .complete-btn:hover { background: #29644e; }
+.theme-dark .delete-btn { background: #592b3b; color: #fecdd3; }
+.theme-dark .delete-btn:hover { background: #773247; }
+.theme-dark .todo-item.done .todo-text-button { color: #a3b3c8; }
+.shell {
     margin: 20px auto;
   }
   .card {

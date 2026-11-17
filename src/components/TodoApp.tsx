@@ -10,16 +10,21 @@ import {
   MAX_TEXT_LENGTH,
   type Todo,
 } from '../todo';
+import { useTheme } from '../context/ThemeContext';
+import { ThemeToggle } from './ThemeToggle';
 import { TodoForm } from './TodoForm';
 import { TodoList } from './TodoList';
 
-const STORAGE_KEY = 'w7-todos';
+const STORAGE_KEY = 'todos';
+const LEGACY_STORAGE_KEY = 'w7-todos';
 type Filter = 'all' | 'active' | 'done';
 type FeedbackType = 'success' | 'error' | '';
 
 function readInitialTodos(): Todo[] {
   try {
-    return loadTodos(window.localStorage.getItem(STORAGE_KEY));
+    const saved = window.localStorage.getItem(STORAGE_KEY);
+    if (saved !== null) return loadTodos(saved);
+    return loadTodos(window.localStorage.getItem(LEGACY_STORAGE_KEY));
   } catch {
     return [];
   }
@@ -32,12 +37,15 @@ function getVisibleTodos(todos: readonly Todo[], filter: Filter): Todo[] {
 }
 
 export function TodoApp() {
+  const { theme } = useTheme();
+  // 惰性初始化：首次挂载前读取；不要另设读取 Effect。
   const [todos, setTodos] = useState<Todo[]>(readInitialTodos);
   const [text, setText] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
   const [feedback, setFeedback] = useState('');
   const [feedbackType, setFeedbackType] = useState<FeedbackType>('');
 
+  // Todo 持久化只有此一个写入 Effect，依赖 todos。
   useEffect(() => {
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(todos));
@@ -80,66 +88,73 @@ export function TodoApp() {
   const visibleTodos = getVisibleTodos(todos, filter);
 
   return (
-    <main className="shell">
-      <div className="eyebrow">Web programming · Week 11</div>
-      <h1>我的 Todo 清单</h1>
-      <p className="lead">React V4.0：四组件拆分与 State 驱动任务列表。</p>
-      <section className="card">
-        <TodoForm
-          text={text}
-          feedback={feedback}
-          feedbackType={feedbackType}
-          onTextChange={setText}
-          onAdd={handleAdd}
-        />
-        <div className="list-head">
-          <h2>Todo 列表</h2>
-          <span className="hint">
-            共 {todos.length} 项，已完成 {todos.filter((todo) => todo.completed).length} 项
-          </span>
-        </div>
-        <div className="filter-bar" role="group" aria-label="筛选任务">
-          <span className="filter-label">查看任务：</span>
-          <button
-            type="button"
-            className="filter-btn"
-            aria-pressed={filter === 'all'}
-            onClick={() => setFilter('all')}
-          >
-            全部
-          </button>
-          <button
-            type="button"
-            className="filter-btn"
-            aria-pressed={filter === 'active'}
-            onClick={() => setFilter('active')}
-          >
-            未完成
-          </button>
-          <button
-            type="button"
-            className="filter-btn"
-            aria-pressed={filter === 'done'}
-            onClick={() => setFilter('done')}
-          >
-            已完成
-          </button>
-          <button
-            type="button"
-            className="filter-btn"
-            onClick={() => setTodos((previous) => clearCompleted(previous))}
-          >
-            清除已完成
-          </button>
-        </div>
-        <TodoList
-          todos={visibleTodos}
-          onToggle={handleToggle}
-          onEdit={handleEdit}
-          onDelete={handleDelete}
-        />
-        <p className="empty-note">数据保存在浏览器本地；开发模式控制台会打印 todos 状态。</p>
-      </section>
-    </main>
+    <div className={`app-surface theme-${theme}`}>
+      <main className="shell">
+        <header className="app-header">
+          <div>
+            <div className="eyebrow">Web programming · Week 12</div>
+            <h1>我的 Todo 清单</h1>
+            <p className="lead">React V4.0：Context 主题切换与安全持久化。</p>
+          </div>
+          <ThemeToggle />
+        </header>
+        <section className="card">
+          <TodoForm
+            text={text}
+            feedback={feedback}
+            feedbackType={feedbackType}
+            onTextChange={setText}
+            onAdd={handleAdd}
+          />
+          <div className="list-head">
+            <h2>Todo 列表</h2>
+            <span className="hint">
+              共 {todos.length} 项，已完成 {todos.filter((todo) => todo.completed).length} 项
+            </span>
+          </div>
+          <div className="filter-bar" role="group" aria-label="筛选任务">
+            <span className="filter-label">查看任务：</span>
+            <button
+              type="button"
+              className="filter-btn"
+              aria-pressed={filter === 'all'}
+              onClick={() => setFilter('all')}
+            >
+              全部
+            </button>
+            <button
+              type="button"
+              className="filter-btn"
+              aria-pressed={filter === 'active'}
+              onClick={() => setFilter('active')}
+            >
+              未完成
+            </button>
+            <button
+              type="button"
+              className="filter-btn"
+              aria-pressed={filter === 'done'}
+              onClick={() => setFilter('done')}
+            >
+              已完成
+            </button>
+            <button
+              type="button"
+              className="filter-btn"
+              onClick={() => setTodos((previous) => clearCompleted(previous))}
+            >
+              清除已完成
+            </button>
+          </div>
+          <TodoList
+            todos={visibleTodos}
+            onToggle={handleToggle}
+            onEdit={handleEdit}
+            onDelete={handleDelete}
+          />
+          <p className="empty-note">任务保存于 localStorage 的 todos 键；主题由 Context 管理。</p>
+        </section>
+      </main>
+    </div>
   );
 }

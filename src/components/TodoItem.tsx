@@ -1,4 +1,5 @@
 import type { Todo } from '../todo';
+import { useTheme } from '../context/ThemeContext';
 
 export interface TodoItemProps {
   todo: Todo;
@@ -8,8 +9,10 @@ export interface TodoItemProps {
 }
 
 export function TodoItem({ todo, onToggle, onEdit, onDelete }: TodoItemProps) {
+  const { theme } = useTheme();
+
   return (
-    <li className={`todo-item${todo.completed ? ' done' : ''}`} data-id={todo.id}>
+    <li className={`todo-item theme-${theme}${todo.completed ? ' done' : ''}`} data-id={todo.id}>
       <button
         className="todo-text-button"
         type="button"
