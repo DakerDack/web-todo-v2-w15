@@ -367,3 +367,62 @@ li {
     flex-basis: 100%;
   }
 }
+
+/* W13: shared navigation sits above the routed pages and remains mounted. */
+.site-topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding-bottom: 24px;
+}
+.site-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.site-controls .theme-toggle { margin: 0; }
+.site-nav { display: flex; align-items: center; gap: 8px; }
+.site-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 9px 15px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text);
+  background: var(--panel);
+  text-decoration: none;
+  font-weight: 700;
+}
+.site-link:hover { border-color: var(--blue2); }
+.site-link.active {
+  color: white;
+  background: var(--blue2);
+  border-color: var(--blue2);
+}
+.site-link:focus-visible,
+.route-cta:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
+.route-page { min-height: 240px; }
+.route-card { padding: 40px 32px; }
+.route-card h1 { margin: 14px 0 12px; }
+.route-cta {
+  display: inline-flex;
+  align-items: center;
+  padding: 11px 20px;
+  border-radius: 10px;
+  color: white;
+  background: var(--blue2);
+  font-weight: 700;
+  text-decoration: none;
+}
+.route-cta:hover { background: #1d4ed8; }
+.route-card .empty-note { margin-top: 24px; }
+@media (max-width: 560px) {
+  .site-topbar { align-items: flex-start; }
+  .site-controls { width: 100%; }
+  .site-link { padding: 10px 12px; }
+  .route-card { padding: 24px 18px; }
+}
