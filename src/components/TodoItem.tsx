@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import type { Todo } from '../todo';
 import { useTheme } from '../context/ThemeContext';
 
@@ -8,8 +9,9 @@ export interface TodoItemProps {
   onDelete: (id: number) => void;
 }
 
-export function TodoItem({ todo, onToggle, onEdit, onDelete }: TodoItemProps) {
+export const TodoItem = memo(function TodoItem({ todo, onToggle, onEdit, onDelete }: TodoItemProps) {
   const { theme } = useTheme();
+  if (import.meta.env.DEV) console.log('[TodoItem render]', todo.id, todo.text);
 
   return (
     <li className={`todo-item theme-${theme}${todo.completed ? ' done' : ''}`} data-id={todo.id}>
@@ -37,4 +39,4 @@ export function TodoItem({ todo, onToggle, onEdit, onDelete }: TodoItemProps) {
       </button>
     </li>
   );
-}
+});

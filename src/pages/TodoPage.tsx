@@ -1,17 +1,14 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  addTodo,
   clearCompleted,
   editTodo,
   loadTodos,
-  makeNextId,
-  removeTodo,
-  toggleTodo,
   MAX_TEXT_LENGTH,
   type Todo,
 } from '../todo';
 import { TodoForm } from '../components/TodoForm';
 import { TodoList } from '../components/TodoList';
+import { useTodos } from '../hooks/useTodos';
 
 const STORAGE_KEY = 'todos';
 const LEGACY_STORAGE_KEY = 'w7-todos';
@@ -36,7 +33,13 @@ function getVisibleTodos(todos: readonly Todo[], filter: Filter): Todo[] {
 
 export function TodoPage() {
   // 惰性初始化：首次挂载前读取；不要另设读取 Effect。
-  const [todos, setTodos] = useState<Todo[]>(readInitialTodos);
+  const {
+    todos,
+    setTodos,
+    addTodo: addTodoToState,
+    toggleTodo: toggleTodoInState,
+    removeTodo: removeTodoFromState,
+  } = useTodos(readInitialTodos);
   const [text, setText] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
   const [feedback, setFeedback] = useState('');
@@ -60,36 +63,28 @@ export function TodoPage() {
       setFeedbackType('error');
       return;
     }
-    setTodos((previous) => addTodo(previous, trimmed, makeNextId(previous)));
+    addTodoToState(trimmed);
     setText('');
     setFeedback('添加成功');
     setFeedbackType('success');
   }
 
-  function handleToggle(id: number): void {
-    setTodos((previous) => toggleTodo(previous, id));
-  }
-
-  function handleDelete(id: number): void {
-    setTodos((previous) => removeTodo(previous, id));
-  }
-
-  function handleEdit(id: number): void {
+  const handleEdit = useCallback((id: number): void => {
     const current = todos.find((todo) => todo.id === id);
     if (!current) return;
     const answer = window.prompt('编辑待办事项：', current.text);
     if (answer === null) return;
     setTodos((previous) => editTodo(previous, id, answer));
-  }
+  }, [todos, setTodos]);
 
-  const visibleTodos = getVisibleTodos(todos, filter);
+  const visibleTodos = useMemo(() => getVisibleTodos(todos, filter), [todos, filter]);
 
   return (
     <main className="todo-page">
         <header className="app-header">
           <div>
             <h1>我的 Todo 清单</h1>
-            <p className="lead">React V4.0 RC：多页面路由、主题与任务持久化。</p>
+            <p className="lead">React V4.0：自定义 Hook、主题与任务持久化。</p>
           </div>
         </header>
         <section className="card">
@@ -142,9 +137,9 @@ export function TodoPage() {
           </div>
           <TodoList
             todos={visibleTodos}
-            onToggle={handleToggle}
+            onToggle={toggleTodoInState}
             onEdit={handleEdit}
-            onDelete={handleDelete}
+            onDelete={removeTodoFromState}
           />
           <p className="empty-note">任务保存于 localStorage 的 todos 键；主题由 Context 管理。</p>
         </section>
