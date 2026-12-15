@@ -6,9 +6,11 @@ export interface TodoFormProps {
   feedbackType: 'success' | 'error' | '';
   onTextChange: (value: string) => void;
   onAdd: () => void;
+  submitting?: boolean;
+  disabled?: boolean;
 }
 
-export function TodoForm({ text, feedback, feedbackType, onTextChange, onAdd }: TodoFormProps) {
+export function TodoForm({ text, feedback, feedbackType, onTextChange, onAdd, submitting = false, disabled = false }: TodoFormProps) {
   function handleSubmit(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
     onAdd();
@@ -25,9 +27,10 @@ export function TodoForm({ text, feedback, feedbackType, onTextChange, onAdd }: 
           placeholder="例如：完成 Web 实验报告"
           autoComplete="off"
           value={text}
+          disabled={disabled || submitting}
           onChange={(event) => onTextChange(event.target.value)}
         />
-        <button type="submit">添加 Todo</button>
+        <button type="submit" disabled={disabled || submitting}>{submitting ? '提交中…' : '添加 Todo'}</button>
       </div>
       <p className="feedback" data-type={feedbackType} role="status" aria-live="polite">
         {feedback}

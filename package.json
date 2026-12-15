@@ -8,10 +8,12 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
+    "test": "vitest run --exclude **/w15-server.test.mjs",
     "lint": "eslint src/",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "start": "node server/index.mjs",
+    "test:server": "node --test tests/w15-server.test.mjs"
   },
   "devDependencies": {
     "@types/react": "18.3.12",

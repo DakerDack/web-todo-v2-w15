@@ -1,11 +1,11 @@
 import { useCallback, useState } from 'react';
 import { TodoForm } from '../components/TodoForm';
 import { TodoList } from '../components/TodoList';
-import { useTodos } from '../hooks/useTodos';
+import { useLocalTodos } from '../hooks/useLocalTodos';
 import { editTodo, MAX_TEXT_LENGTH } from '../todo';
 
 export function ArchivePage() {
-  const { todos, setTodos, addTodo, toggleTodo, removeTodo } = useTodos();
+  const { todos, setTodos, addTodo, toggleTodo, removeTodo } = useLocalTodos();
   const [text, setText] = useState('');
   const [feedback, setFeedback] = useState('');
   const [feedbackType, setFeedbackType] = useState<'success' | 'error' | ''>('');

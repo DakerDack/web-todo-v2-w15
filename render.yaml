@@ -1,0 +1,12 @@
+# 备选 Blueprint 配置。Gitee Public Git Repository 也可在 Dashboard 手动填下方命令。
+services:
+  - type: web
+    name: web-todo-w15-demo
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: 22.16.0

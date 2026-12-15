@@ -426,3 +426,16 @@ li {
   .site-link { padding: 10px 12px; }
   .route-card { padding: 24px 18px; }
 }
+
+/* W15: remote request status */
+.api-loading { margin: 12px 0; color: var(--muted); }
+.api-error { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px; border: 1px solid #dc6670; border-radius: 10px; color: #b42318; background: rgba(240, 104, 104, 0.06); }
+button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+/* W15 stage 2: stats 请求独立于正式 Todo 列表。 */
+.stats-panel { margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--border); }
+.stats-panel .list-head { margin-bottom: 8px; }
+.stats-panel h2 { font-size: 18px; }
+.stats-line { margin: 8px 0 0; color: var(--muted); }
+.stats-line strong { color: var(--text); }
+.theme-dark .api-error { color: #fecaca; border-color: #ef8089; background: rgba(153,27,27,.2); }

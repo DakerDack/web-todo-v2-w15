@@ -4,7 +4,7 @@ export function HomePage() {
   return (
     <main className="route-page">
       <section className="card route-card">
-        <div className="eyebrow">V4.0 · React Hooks</div>
+        <div className="eyebrow">V5.0 · React Hooks</div>
         <h1>Todo 应用首页</h1>
         <p className="lead">本周复用 Todo 操作逻辑，并新增 Archive 独立状态演示页。</p>
         <Link className="route-cta" to="/todos">

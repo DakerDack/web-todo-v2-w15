@@ -6,9 +6,10 @@ export interface TodoListProps {
   onToggle: (id: number) => void;
   onEdit: (id: number) => void;
   onDelete: (id: number) => void;
+  busyIds?: ReadonlySet<number>;
 }
 
-export function TodoList({ todos, onToggle, onEdit, onDelete }: TodoListProps) {
+export function TodoList({ todos, onToggle, onEdit, onDelete, busyIds }: TodoListProps) {
   return (
     <ul id="todo-list" aria-label="待办事项列表">
       {todos.map((todo) => (
@@ -18,6 +19,7 @@ export function TodoList({ todos, onToggle, onEdit, onDelete }: TodoListProps) {
           onToggle={onToggle}
           onEdit={onEdit}
           onDelete={onDelete}
+          busy={busyIds?.has(todo.id) ?? false}
         />
       ))}
     </ul>
