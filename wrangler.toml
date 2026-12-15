@@ -1,0 +1,15 @@
+name = "webtodo-w15-lab"
+main = "worker/index.mjs"
+compatibility_date = "2026-12-15"
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*", "/health"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "webtodo-w15"
+database_id = "bf8263bf-ec22-4731-b6dd-fddcae67be97"
+migrations_dir = "migrations"
