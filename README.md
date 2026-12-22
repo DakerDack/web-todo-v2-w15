@@ -1,44 +1,64 @@
-# W11 Todo V4.0 · React + TypeScript
+# Web Todo V5.0 · React + TypeScript + Cloudflare Workers + D1
 
-该工程从 W10 Vite + TypeScript 版本迁移而来，复用 `src/todo.ts` 的不可变纯函数和原有 12 个 Vitest 用例。
+本仓库是在 W14 多页面 React Todo 基础上完成的 W15 增量版本：通过 Fetch 对接同源 REST API，并使用 Cloudflare Workers + D1 部署。生产 Todo 数据来自 D1；不是从浏览器 localStorage 读取。
 
-## 组件
+## 页面与数据边界
 
-- `src/components/TodoApp.tsx`：useState 状态、操作回调、筛选、持久化
-- `src/components/TodoForm.tsx`：受控输入和添加事件
-- `src/components/TodoList.tsx`：列表和 Props 透传
-- `src/components/TodoItem.tsx`：单项显示、完成/编辑/删除事件回传
+- `/`：HomePage。
+- `/todos`：正式 Todo 页面，通过 `/api/todos` 进行 GET / POST / PUT / DELETE；统计通过独立的 `/api/stats` 获取。
+- `/archive`：独立的内存状态演示，不与正式 Todo 共享数据。
+- `*`：NotFoundPage。
 
-页面由 React JSX 渲染，无命令式创建、删除或修改任务 DOM 元素。
+## 关键目录
 
-## 验证命令
+- `src/api/todos.ts`：Fetch 请求封装、HTTP / 网络 / 业务 / 数据错误分类、Todo 运行时校验。
+- `src/api/stats.ts`：统计数据运行时校验。
+- `src/hooks/useTodos.ts`：Todo 请求状态、AbortController 清理、旧 GET 竞态保护、写操作锁。
+- `src/hooks/useStats.ts`：独立统计请求状态，不让统计接口故障阻断 Todo。
+- `src/pages/TodoPage.tsx`：正式 API Todo 页面。
+- `src/pages/ArchivePage.tsx`：独立内存演示页。
+- `mock/mockApi.ts`：仅供 Vite 开发服务器使用的本地 Mock API；重启后数据重置。
+- `worker/index.mjs`：生产 Cloudflare Worker REST API。
+- `migrations/0001_init.sql`：D1 数据表初始化。
+- `wrangler.toml`：Worker、D1 绑定及 SPA History Fallback 配置。
+
+## 本地检查
+
+在项目根目录运行：
 
 ```powershell
-npm install
+npm ci
 npm run typecheck
 npm run test
-npm run build
 npm run lint
-npm run dev
+npm run build
+npm run test:server
+node --test tests/w15-cloudflare.node.mjs
 ```
 
-浏览器通过终端提供的 Vite 地址访问（通常为 `http://localhost:5173/`）。
+`npm run test:server` 检查保留的本地 Node 演示服务；`tests/w15-cloudflare.node.mjs` 使用 D1 stub 回归 Worker API 契约。两者都不能替代真实 Cloudflare D1 线上验证。
 
-## W11 报告证据
+开发环境运行 `npm run dev`。Vite 插件会提供同源 `/api` Mock；`npm run preview` 本身不包含该开发 Mock 服务。
 
-1. `npm run build` 成功终端截图。
-2. React 页面添加“任务A”的截图。
-3. `npm run test` 全通过终端截图（12 项）。
-4. `src/components/` 的 4 个组件目录结构截图。
-5. 源码级搜索老师要求检查的三种原生 DOM API 的结果截图（仅搜索项目源码，排除依赖和构建文件）。
-6. 开发者工具 Console 中 `todos:` 数组与页面增删、状态变化一致的截图。
+## Cloudflare Workers + D1 部署
 
-代码沿用 W10 的 `w7-todos` 本地存储 key，历史数据会自动加载。若需要空白演示，可先在页面中自行删除或清空旧任务。
+最终生产部署使用 Cloudflare Workers + D1，不使用 Render Node Web Service：
 
-## 说明
+1. 首次部署时创建 D1 数据库，并将真实 database ID 写入 `wrangler.toml` 的 `[[d1_databases]]`。
+2. 登录 Cloudflare：`npx wrangler login`。
+3. 执行远程迁移：`npx wrangler d1 migrations apply DB --remote`。
+4. 通过上面的 typecheck、test、lint、build 和 Worker stub 测试。
+5. 执行 `npx wrangler deploy`。
 
-在当前开发环境，`useEffect` 会在 todos 更新后打印 `todos:` 数组，便于对照 UI 数据一致性；生产构建不打印该日志。现有 Vitest 单测用于验证核心业务纯函数；UI 操作需在浏览器手动验证。
+生产环境保持 `VITE_API_URL` 未设置，前端使用同源 `/api`，由 Worker 处理 API、由 D1 持久化数据。不要将密钥放入 `VITE_*` 前端环境变量。
 
-## 从 W10 覆盖到 W11 时的注意事项
+线上验收入口：
 
-覆盖压缩包文件后，**删除旧文件 `src/main.ts`**（W11 入口为 `src/main.tsx`）。运行 `npm install` 以更新 React 依赖与锁文件。
+- `/todos`：直接访问及刷新应正常。
+- `/api/todos`：返回 Todo JSON 数组。
+- `/api/stats`：返回 total / active / completed。
+- `/health`：返回健康状态 JSON。
+
+## 数据与安全说明
+
+Cloudflare D1 是课程演示数据库，当前没有用户账号隔离。不要存放真实个人信息或敏感数据。开发 Mock 数据仅在本地进程内存中；生产 Worker 数据保存在 D1 中。
