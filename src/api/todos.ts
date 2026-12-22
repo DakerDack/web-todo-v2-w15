@@ -51,16 +51,31 @@ async function sendRequest(path: string, init: RequestInit): Promise<Response> {
 }
 
 async function readResponse(response: Response): Promise<unknown> {
-  if (!response.ok) {
-    throw new ApiError('http', `接口返回 ${response.status} ${response.statusText}`.trim(), response.status);
-  }
   if (response.status === 204) return null;
+
   let payload: unknown;
   try {
     payload = await response.json();
   } catch {
+    // 非 2xx 的主要事实是 HTTP 状态；只有成功响应的 JSON 解析失败才归为 parse。
+    if (!response.ok) {
+      throw new ApiError('http', `接口返回 ${response.status} ${response.statusText}`.trim(), response.status);
+    }
     throw new ApiError('parse', '返回内容不是有效 JSON');
   }
+
+  if (!response.ok) {
+    // Worker 将字段校验失败作为 422 + { success:false } 返回，归类为业务错误。
+    if (response.status === 422 && isRecord(payload) && payload.success === false) {
+      throw new ApiError(
+        'business',
+        typeof payload.message === 'string' ? payload.message : '服务端拒绝操作',
+        response.status,
+      );
+    }
+    throw new ApiError('http', `接口返回 ${response.status} ${response.statusText}`.trim(), response.status);
+  }
+
   if (isRecord(payload) && payload.success === false) {
     throw new ApiError('business', typeof payload.message === 'string' ? payload.message : '服务端拒绝操作');
   }
