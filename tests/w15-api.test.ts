@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { ApiError, createTodo, errorMessage, fetchTodos } from '../src/api/todos';
+import { ApiError, createTodo, errorMessage, fetchTodos, request } from '../src/api/todos';
 
 const goodTodo = { id: 10, text: '来自 API', completed: false };
 afterEach(() => vi.unstubAllGlobals());
@@ -18,9 +18,20 @@ describe('W15 API 输入校验和错误分类', () => {
     await expect(fetchTodos()).resolves.toEqual([goodTodo]);
     expect(fetch).toHaveBeenCalledWith('/api/todos', expect.objectContaining({ signal: undefined }));
   });
-  test('GET 500 必须进入 http 错误（fetch 不会自动 throw）', async () => {
-    mockResponse({ message: 'error' }, 500);
+  test('GET 500 必须保持 http 错误（即使响应体含 success:false）', async () => {
+    mockResponse({ success: false, message: 'server error' }, 500);
     await expect(fetchTodos()).rejects.toMatchObject({ kind: 'http', status: 500 });
+  });
+  test('Worker 422 + success:false 应归类为 business 错误', async () => {
+    mockResponse({ success: false, message: '任务内容非法' }, 422);
+    await expect(request('/api/todos', {
+      method: 'POST',
+      body: JSON.stringify({ text: ' ' }),
+    })).rejects.toMatchObject({
+      kind: 'business',
+      status: 422,
+      message: '任务内容非法',
+    });
   });
   test('GET 顶层不是数组应报解析错误', async () => {
     mockResponse({ todos: [goodTodo] });
